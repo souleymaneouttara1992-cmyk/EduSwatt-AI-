@@ -1,0 +1,1 @@
+window.EDUSWATT_API="";

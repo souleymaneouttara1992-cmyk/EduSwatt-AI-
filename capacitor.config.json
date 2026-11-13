@@ -1,0 +1,7 @@
+{
+  "appId": "com.eduswatt.ai",
+  "appName": "EduSwatt AI",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

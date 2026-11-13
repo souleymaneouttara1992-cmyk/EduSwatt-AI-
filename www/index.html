@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a35">
+<title>EduSwatt AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+<aside class="side">
+ <div class="brand"><div class="logo">E</div><div><b id="brandName">EduSwatt AI</b><small>Assistant numérique</small></div></div>
+ <nav class="nav" aria-label="Navigation principale">
+  <button data-page="accueil"><span class="ico">⌂</span><span>Accueil</span></button>
+  <button data-page="resoudre"><span class="ico">✦</span><span>Résoudre</span></button>
+  <button data-page="services"><span class="ico">▦</span><span>Services</span></button>
+  <button data-page="whatsapp"><span class="ico">🟢</span><span>WhatsApp</span></button>
+  <button data-page="historique"><span class="ico">◷</span><span>Historique</span></button>
+  <button data-page="parametres"><span class="ico">⚙</span><span>Réglages</span></button>
+  <button data-page="admin" class="adm" hidden><span class="ico">♛</span><span>Admin</span></button>
+ </nav>
+ <div class="sidefoot"><b>Vous gardez la main</b><br>Aucune action externe n’est lancée sans votre accord.</div>
+</aside>
+<main>
+ <header class="top"><small id="crumb"></small><div class="who"><span class="status" id="acct" style="background:var(--soft);color:var(--accent)"></span><span class="status" id="status">● Vérification…</span><div class="avatar" id="avatar">U</div></div></header>
+ <div class="content">
+
+ <section class="page" id="page-accueil">
+  <div class="ask"><h2 id="hello">Bonjour</h2><p>Posez une question, collez une erreur de code ou décrivez un exercice. L’assistant explique pas à pas.</p>
+   <form class="askbox" id="askForm"><input id="askInput" placeholder="Ex. : comment résoudre x² − 5x + 6 = 0 ?" aria-label="Votre question"><button class="btn">Résoudre</button></form></div>
+  <div class="grid4" id="quick"></div>
+  <div class="two">
+   <div class="card"><h3>Conversations récentes</h3><div id="recent"></div></div>
+   <div class="card"><h3>Votre espace</h3><div id="stats"></div></div>
+  </div>
+ </section>
+
+ <section class="page" id="page-resoudre">
+  <div class="head"><div><h1>Résoudre un problème</h1><p>Écrivez votre question ou joignez une capture d’écran. La conversation garde le contexte pour vos questions de suivi.</p></div><button class="btn light" id="newConv">Nouvelle conversation</button></div>
+  <div class="chat">
+   <div class="tools">
+    <select id="domain" aria-label="Domaine"><option>Détection automatique</option><option>Mathématiques</option><option>Statistiques et économétrie</option><option>Informatique et programmation</option><option>Sciences physiques et naturelles</option><option>Économie et gestion</option><option>Français et langues</option><option>Rédaction et documents</option><option>Éducation et pédagogie</option><option>Administration et démarches</option><option>Vie quotidienne</option></select>
+    <select id="level" aria-label="Niveau de détail"><option value="steps">Explication étape par étape</option><option value="short">Réponse concise</option><option value="check">Méthode et vérification</option><option value="debug">Diagnostic et correction</option></select>
+   </div>
+   <div class="msgs" id="msgs" aria-live="polite"></div>
+   <div class="composer">
+    <div class="cbox"><div class="chips" id="chips"></div>
+     <textarea id="input" rows="2" placeholder="Décrivez votre problème… (Entrée pour envoyer, Maj+Entrée pour un retour à la ligne)" aria-label="Votre message"></textarea>
+     <div class="cact"><div><input type="file" id="file" multiple accept="image/*,.txt,.csv,.md,.json" hidden><button class="btn light" id="attach" type="button">📎 Joindre</button></div><button class="btn" id="send">Envoyer</button></div></div>
+    <p class="hint">Masquez mots de passe et données personnelles avant d’envoyer une capture. Vérifiez les résultats importants.</p>
+   </div>
+  </div>
+ </section>
+
+ <section class="page" id="page-services">
+  <div class="head"><div><h1>Services</h1><p>Enregistrez les liens de vos outils pour les ouvrir depuis l’assistant.</p></div><button class="btn" id="addSvc">＋ Ajouter un service</button></div>
+  <div class="services" id="svcGrid"></div>
+  <div class="notice">Un lien ouvre le site dans un nouvel onglet. Pour que l’assistant lise ou modifie un compte (Gmail, Agenda), il faudra une connexion officielle sécurisée, qui n’est pas incluse ici.</div>
+ </section>
+
+ <section class="page" id="page-whatsapp">
+  <div class="head"><div><h1>Groupes WhatsApp</h1><p>Les groupes officiels d’EduSwatt. Choisissez-en un pour le rejoindre avec son lien d’invitation.</p></div></div>
+  <div class="services" id="waList"></div>
+ </section>
+
+ <section class="page" id="page-admin">
+  <div class="head"><div><h1>Tableau de bord administrateur</h1><p>Centre de gestion des services EduSwatt. Seul le compte administrateur principal peut modifier ces éléments.</p></div></div>
+  <div class="card" style="margin-bottom:16px"><h3>Votre compte</h3><div class="row"><div><b id="admId"></b><small>Identifiant EduSwatt permanent · attribué côté serveur</small></div></div></div>
+  <div class="card"><div class="head" style="margin:0 0 6px"><h3>Groupes WhatsApp</h3><button class="btn" id="addWa">＋ Ajouter un groupe</button></div>
+   <div id="waAdmin"></div></div>
+  <div class="notice">Les liens sont enregistrés dans la base sécurisée de la plateforme, jamais dans le code. Les groupes désactivés ne sont pas visibles par les utilisateurs.</div>
+ </section>
+
+ <section class="page" id="page-historique">
+  <div class="head"><div><h1>Historique</h1><p>Vos conversations sont enregistrées dans ce navigateur uniquement.</p></div><button class="btn light" id="clearHist">Tout effacer</button></div>
+  <div class="card" id="histList"></div>
+ </section>
+
+ <section class="page" id="page-parametres">
+  <div class="head"><div><h1>Réglages</h1><p>Personnalisez l’assistant et gardez le contrôle de vos données.</p></div></div>
+  <div class="card"><h3>Profil et affichage</h3><div class="form">
+   <div class="f"><label for="sName">Votre prénom</label><input id="sName" maxlength="30"></div>
+   <div class="f"><label for="sAssist">Nom de l’assistant</label><input id="sAssist" maxlength="30"></div>
+   <div class="f"><label for="sLevel">Niveau de détail par défaut</label><select id="sLevel"><option value="steps">Étape par étape</option><option value="short">Concis</option><option value="check">Méthode et vérification</option><option value="debug">Diagnostic</option></select></div>
+   <div class="f"><label for="sTheme">Thème</label><select id="sTheme"><option value="auto">Automatique</option><option value="light">Clair</option><option value="dark">Sombre</option></select></div></div></div>
+  <div class="card" style="margin-top:16px"><h3>Autorisations</h3>
+   <div class="tl"><div><b>Conserver l’historique</b><small>Enregistre vos conversations dans ce navigateur.</small></div><button class="sw" role="switch" data-perm="history" aria-label="Conserver l’historique"></button></div>
+   <div class="tl"><div><b>Autoriser l’ouverture des liens de services</b><small>Les liens s’ouvrent dans un nouvel onglet.</small></div><button class="sw" role="switch" data-perm="links" aria-label="Ouverture des liens"></button></div>
+   <div class="tl"><div><b>Demander confirmation avant d’ouvrir un lien</b><small>Recommandé.</small></div><button class="sw" role="switch" data-perm="confirm" aria-label="Confirmation"></button></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Vos données</h3><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn light" id="export">Exporter l’historique (JSON)</button><button class="btn light" id="logout" hidden>Se déconnecter</button><button class="btn danger" id="wipe">Supprimer toutes mes données</button></div></div>
+  <div class="notice">Ne partagez jamais mots de passe ni codes de validation avec un assistant.</div>
+ </section>
+
+ </div>
+</main>
+</div>
+
+<dialog id="waDlg"><form method="dialog" id="waForm"><h3 id="waTitle">Groupe WhatsApp</h3>
+ <div class="f"><label for="waName">Nom du groupe</label><input id="waName" maxlength="60" required></div>
+ <div class="f"><label for="waDesc">Description</label><input id="waDesc" maxlength="160"></div>
+ <div class="f"><label for="waUrl">Lien d’invitation</label><input id="waUrl" type="url" placeholder="https://chat.whatsapp.com/…" required></div>
+ <div class="acts"><button class="btn light" value="cancel" formnovalidate>Annuler</button><button class="btn" value="ok">Enregistrer</button></div></form></dialog>
+<dialog id="svcDlg"><form method="dialog" id="svcForm"><h3 id="svcTitle">Service</h3>
+ <div class="f"><label for="svcName">Nom</label><input id="svcName" maxlength="40" required></div>
+ <div class="f"><label for="svcUrl">Lien (https://…)</label><input id="svcUrl" type="url" placeholder="https://"></div>
+ <div class="acts"><button class="btn light" value="cancel" formnovalidate>Annuler</button><button class="btn" id="svcSave" value="ok">Enregistrer</button></div></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
