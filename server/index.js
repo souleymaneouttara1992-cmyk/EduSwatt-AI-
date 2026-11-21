@@ -13,7 +13,7 @@ for (const k of ["JWT_SECRET", "ADMIN_EMAIL", "ADMIN_PASSWORD"]) {
   if (!env[k]) { console.error("Variable manquante : " + k); process.exit(1); }
 }
 if (env.JWT_SECRET.length < 32) { console.error("JWT_SECRET trop court (32 caractères minimum)."); process.exit(1); }
-const MODEL = env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
+const MODEL = env.GEMINI_MODEL || env.ANTHROPIC_MODEL || "gemini-2.5-flash";
 const ADMIN_EMAIL = env.ADMIN_EMAIL.trim().toLowerCase();
 
 /* ---- Stockage fichier JSON (une seule instance). Pour la montée en charge, passez à PostgreSQL. ---- */
@@ -98,28 +98,80 @@ app.delete("/api/admin/wa/:id", auth, adminOnly, (req, res) => {
   db.wa = db.wa.filter(g => g.id !== req.params.id); persist(); res.json({ ok: true });
 });
 
-/* ---- Assistant IA : la clé Anthropic reste sur le serveur ---- */
+/* ---- Assistant IA : la clé Gemini est stockée dans ANTHROPIC_API_KEY côté serveur ---- */
 app.post("/api/chat", auth, chatLimiter, async (req, res) => {
-  if (!env.ANTHROPIC_API_KEY) return res.status(503).json({ error: "Moteur IA non configuré." });
+  const apiKey = env.ANTHROPIC_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: "Moteur IA non configuré." });
+
   const msgs = Array.isArray(req.body?.messages) ? req.body.messages : [];
   const images = Array.isArray(req.body?.images) ? req.body.images.slice(0, 4) : [];
-  if (!msgs.length || msgs.length > 40 || msgs.at(-1)?.role !== "user") return res.status(400).json({ error: "Requête invalide." });
-  const clean = msgs.map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "").slice(0, 30000) }));
+  if (!msgs.length || msgs.length > 40 || msgs.at(-1)?.role !== "user") {
+    return res.status(400).json({ error: "Requête invalide." });
+  }
+
   const OK = ["image/png", "image/jpeg", "image/webp", "image/gif"];
-  const blocks = images.filter(i => OK.includes(i.media_type) && typeof i.data === "string" && i.data.length < 7e6)
-    .map(i => ({ type: "image", source: { type: "base64", media_type: i.media_type, data: i.data } }));
-  if (blocks.length) { const l = clean.at(-1); l.content = [...blocks, { type: "text", text: l.content || "Analyse cette image." }]; }
+  const validImages = images.filter(
+    i => OK.includes(i.media_type) && typeof i.data === "string" && i.data.length < 7e6
+  );
+
+  const contents = msgs.map((m, idx) => {
+    const role = m.role === "assistant" ? "model" : "user";
+    const text = String(m.content || "").slice(0, 30000);
+    const parts = [];
+
+    if (idx === msgs.length - 1 && role === "user" && validImages.length) {
+      for (const img of validImages) {
+        parts.push({
+          inlineData: {
+            mimeType: img.media_type,
+            data: img.data
+          }
+        });
+      }
+      parts.push({ text: text || "Analyse cette image." });
+    } else {
+      parts.push({ text });
+    }
+
+    return { role, parts };
+  });
+
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`;
+    const r = await fetch(endpoint, {
       method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 2048, messages: clean }),
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey
+      },
+      body: JSON.stringify({
+        contents,
+        generationConfig: {
+          maxOutputTokens: 2048
+        }
+      }),
       signal: AbortSignal.timeout(90000)
     });
+
     const j = await r.json();
-    if (!r.ok) { console.error("Anthropic", r.status, j?.error?.message); return res.status(r.status === 429 ? 429 : 502).json({ error: "Le moteur IA est indisponible." }); }
-    res.json({ text: (j.content || []).filter(c => c.type === "text").map(c => c.text).join(""), truncated: j.stop_reason === "max_tokens" });
-  } catch (e) { console.error(e.message); res.status(502).json({ error: "Le moteur IA est indisponible." }); }
+    if (!r.ok) {
+      console.error("Gemini", r.status, j?.error?.message);
+      return res.status(r.status === 429 ? 429 : 502).json({ error: "Le moteur IA est indisponible." });
+    }
+
+    const candidate = j?.candidates?.[0];
+    const parts = candidate?.content?.parts || [];
+    const text = parts
+      .filter(p => typeof p.text === "string" && !p.thought)
+      .map(p => p.text)
+      .join("");
+
+    const truncated = candidate?.finishReason === "MAX_TOKENS";
+    res.json({ text, truncated });
+  } catch (e) {
+    console.error(e.message);
+    res.status(502).json({ error: "Le moteur IA est indisponible." });
+  }
 });
 
 app.listen(env.PORT || 8080, () => console.log("EduSwatt server prêt"));
