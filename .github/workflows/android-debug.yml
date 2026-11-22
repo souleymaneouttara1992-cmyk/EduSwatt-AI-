@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       API_URL: ${{ vars.API_URL }}
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -23,11 +25,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Installer les composants Android SDK
+      - name: Préparer Android SDK et licences
         run: |
-          SDKMANAGER=$(command -v sdkmanager || find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}" -path "*/cmdline-tools/*/bin/sdkmanager" | head -n 1)
+          SDKMANAGER=$(command -v sdkmanager || find /usr/local/lib/android/sdk -path "*/cmdline-tools/*/bin/sdkmanager" | head -n 1)
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           yes | "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Dépendances
