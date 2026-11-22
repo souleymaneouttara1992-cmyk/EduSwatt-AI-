@@ -24,11 +24,11 @@ jobs:
           java-version: 21
 
       - uses: android-actions/setup-android@v3
-        with:
-          packages:
-            - platform-tools
-            - platforms;android-35
-            - build-tools;35.0.0
+
+      - name: Installer les composants Android SDK
+        run: |
+          SDKMANAGER=$(command -v sdkmanager || find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}" -path "*/cmdline-tools/*/bin/sdkmanager" | head -n 1)
+          yes | "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Dépendances
         run: npm install --no-audit --no-fund
