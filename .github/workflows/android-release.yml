@@ -18,14 +18,23 @@ jobs:
       KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
       - uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+
       - name: Vérifier les secrets de signature
         run: |
           for v in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
@@ -37,31 +46,38 @@ jobs:
             esac
             [ "$val" = "true" ] || { echo "Secret manquant : $v"; exit 1; }
           done
+
       - name: Dépendances
         run: npm install --no-audit --no-fund
+
       - name: Configurer l’adresse du serveur
         run: node scripts/write-config.js
+
       - name: Restaurer la clé de signature
         run: |
           echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
       - name: Générer et configurer le projet Android
         run: |
           [ -d android ] || npx cap add android
           npx @capacitor/assets generate --android || echo "Icônes par défaut conservées"
+          npx cap sync android
           NAME="${GITHUB_REF_NAME#v}"; case "$GITHUB_REF" in refs/tags/v*) ;; *) NAME="1.0.${{ github.run_number }}";; esac
           VERSION_CODE=${{ github.run_number }} VERSION_NAME="$NAME" node scripts/set-version.js
           node scripts/patch-signing.js
-          npx cap sync android
+
       - name: Compiler APK et AAB release
         working-directory: android
         run: ./gradlew assembleRelease bundleRelease --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: eduswatt-release
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
+
       - name: Publier une release GitHub (sur tag v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
