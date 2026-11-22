@@ -15,7 +15,7 @@ jobs:
       API_URL: ${{ vars.API_URL }}
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEYPASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,11 +29,11 @@ jobs:
           java-version: 21
 
       - uses: android-actions/setup-android@v3
-        with:
-          packages:
-            - platform-tools
-            - platforms;android-35
-            - build-tools;35.0.0
+
+      - name: Installer les composants Android SDK
+        run: |
+          SDKMANAGER=$(command -v sdkmanager || find "${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}" -path "*/cmdline-tools/*/bin/sdkmanager" | head -n 1)
+          yes | "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Vérifier les secrets de signature
         run: |
